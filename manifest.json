@@ -1,14 +1,14 @@
 {
- "name": "أكاديمية الشطرنج",
- "short_name": "شطرنج",
+ "name": "Moaty Chess Academy",
+ "short_name": "Moaty Chess",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
- "orientation": "portrait-primary",
- "background_color": "#262421",
- "theme_color": "#312e2b",
+ "orientation": "portrait",
+ "background_color": "#0a1030",
+ "theme_color": "#eaf6ff",
  "description": "كورسات شطرنج: افتتاحيات ونهايات وتكتيك",
  "icons": [
   {
@@ -24,7 +24,7 @@
    "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "icon-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
