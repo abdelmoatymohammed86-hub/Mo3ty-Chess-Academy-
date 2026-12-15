@@ -336,7 +336,7 @@ const NC=[
  {t:A("حركات خاصة","Special moves"),it:[
   ln(A("التبييت","Castling"),"O-O O-O-O",A("ينقل الملك مربعين نحو الرخ ثم يقفز الرخ فوقه. شروطه: لم يتحرك الملك ولا الرخ، ولا مربعات مهددة بينهما، والملك ليس في كش.","The king moves two squares toward the rook and the rook jumps over it. Conditions: neither piece has moved, no attacked squares between them, and the king is not in check."),{fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"}),
   ln(A("الأخذ بالمرور","En passant"),"d5 exd6",A("إذا تقدم بيدق الخصم مربعين وجاور بيدقك، يمكنك أخذه كأنه تقدم مربعاً واحداً، لكن في النقلة التالية مباشرة فقط.","If an enemy pawn advances two squares and lands beside your pawn, you may capture it as if it had moved one square, but only on the very next move."),{fen:"4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1"}),
-  ln(A("الترقية","Promotion"),"e8=Q Ka2",A("عندما يصل البيدق إلى الصف الأخير يتحول إلى وزير أو رخ أو فيل أو حصان، والوزير هو الاختيار الأشهر.","When a pawn reaches the last rank it becomes a queen, rook, bishop or knight; the queen is the most common choice."),{fen:"8/4P3/8/8/8/8/8/k6K w - - 0 1"})]},
+  ln(A("الترقية","Promotion"),"e8=Q",A("عندما يصل البيدق إلى الصف الأخير يتحول إلى وزير أو رخ أو فيل أو حصان، والوزير هو الاختيار الأشهر.","When a pawn reaches the last rank it becomes a queen, rook, bishop or knight; the queen is the most common choice."),{fen:"8/4P3/8/8/8/8/8/k6K w - - 0 1"})]},
  {t:A("كش مات والتعادل","Checkmate and stalemate"),it:[
   ps(A("كش مات","Checkmate"),"R5k1/5ppp/8/8/8/8/8/4K3 b - - 0 1",A("الملك الأسود في كش ولا يستطيع الهروب أو الأخذ أو الحجب: هذا كش مات وتنتهي المباراة.","Black's king is in check and cannot escape, capture or block: this is checkmate and the game ends.")),
   ps(A("الاختناق","Stalemate"),"k7/2Q5/1K6/8/8/8/8/8 b - - 0 1",A("الأسود ليس في كش لكنه لا يملك أي نقلة قانونية: هذا اختناق والنتيجة تعادل.","Black is not in check but has no legal move: this is stalemate and the game is drawn."))]},
@@ -670,8 +670,9 @@ const vsSave=()=>{try{localStorage.setItem("mo3tyVoice",JSON.stringify(VS))}catc
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const voicesFor=LG=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-").toLowerCase().startsWith(LG)):[];
 function pickVoice(role,LG,VA){if(!VA.length)return{v:null,known:false};const sel=VS[role][LG];let v=sel&&VA.find(x=>x.voiceURI==sel||x.name==sel);if(v)return{v,known:true};
- v=VA.find(x=>role=="f"?FEM.test(x.name):(!FEM.test(x.name)&&MAL.test(x.name)));if(v)return{v,known:true};
- return{v:VA[role=="f"?0:(VA.length>1?1:0)],known:false}}
+ const QS=x=>(/natural|neural|online|enhanced|premium|wavenet|studio/i.test(x.name)?4:0)+(/google/i.test(x.name)?2:0)+(x.localService===false?1:0),best=a=>a.slice().sort((p,q)=>QS(q)-QS(p))[0];
+ const G=VA.filter(x=>role=="f"?FEM.test(x.name):(!FEM.test(x.name)&&MAL.test(x.name)));if(G.length)return{v:best(G),known:true};
+ return{v:best(VA),known:false}}
 const ARL={a:"إيه",b:"بي",c:"سي",d:"دي",e:"إي",f:"إف",g:"جي",h:"إتش"},ARN={1:"واحد",2:"اثنين",3:"ثلاثة",4:"أربعة",5:"خمسة",6:"ستة",7:"سبعة",8:"ثمانية"},ARP={K:"الملك",Q:"الوزير",R:"الرخ",B:"الفيل",N:"الحصان"};
 function arPrep(s){s=s.replace(/O-O-O/g," تبييت طويل ").replace(/O-O/g," تبييت قصير ");
  s=s.replace(/\b([NBRQK])?([a-h])?(x)?([a-h])([1-8])(=[QRBN])?([+#])?[!?]*/g,(m,p,f,x,fl,rk,pr,ck)=>{const o=[];if(p)o.push(ARP[p]);else if(f&&x)o.push(ARL[f]);if(x)o.push("يأخذ");o.push(ARL[fl]+" "+ARN[rk]);if(pr)o.push("ويترقى إلى "+ARP[pr[1]]);if(ck=="+")o.push("كش");if(ck=="#")o.push("كش مات");return " "+o.join(" ")+" "});
@@ -679,10 +680,12 @@ function arPrep(s){s=s.replace(/O-O-O/g," تبييت طويل ").replace(/O-O/g,
  return s.replace(/[()·]/g," ، ").replace(/\s+/g," ").replace(/\s([،.؟!:])/g,"$1").trim()}
 function speak(txt,role,LG){if(LG=="ar")txt=arPrep(txt);const el=$("vs");if(!window.speechSynthesis){if(el)el.textContent=t("nosp");return}
  try{const all=speechSynthesis.getVoices(),VA=voicesFor(LG),pv=pickVoice(role,LG,VA);let lang=SP[LG].vl;if(pv.v)lang=pv.v.lang.replace("_","-");
-  const u=new SpeechSynthesisUtterance(txt);u.lang=lang;if(pv.v)u.voice=pv.v;u.volume=1;u.pitch=role=="f"?(pv.known?1.05:1.2):(pv.known?0.9:0.75);u.rate=(LG=="ar"?0.88:0.95)*VS.rate;
-  u.onerror=e=>{if(el)el.textContent=/unavailable|synthesis-failed/.test(e.error||"")?t("novoice"):"⚠️ "+(e.error||"")};
+  const parts=txt.split(/(?<=[.؟!؛?])\s+/).filter(x=>x.trim()),mk=x=>{const u=new SpeechSynthesisUtterance(x);u.lang=lang;if(pv.v)u.voice=pv.v;u.volume=1;u.pitch=1;u.rate=(LG=="ar"?0.92:0.97)*VS.rate;return u};
+  const us=(parts.length?parts:[txt]).map(mk);
+  us[0].onerror=e=>{if(el)el.textContent=/unavailable|synthesis-failed/.test(e.error||"")?t("novoice"):"⚠️ "+(e.error||"")};
   try{speechSynthesis.resume()}catch(e){}
-  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),80)}else speechSynthesis.speak(u);
+  const go2=()=>us.forEach(u=>speechSynthesis.speak(u));
+  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go2,80)}else go2();
   if(el)el.textContent=all.length&&!VA.length?t("novoice"):vinfo()}
  catch(e){if(el)el.textContent="⚠️"}}
 function talk(txt,fb,wh,vl){speak(txt,VS.mode=="alt"?(wh?"f":"m"):VS.mode,vl||LANG)}
